@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corporate Action Flow</title>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f0f2f5; --text:#1b1f24; --muted:#5b6470; --border:#dde1e6;
+  --accent:#2f6fde; --accent-soft:#e6eefc;
+  --c-src:#7a5af5; --c-raw:#0f8b8d; --c-ext:#c06a00; --c-val:#2f6fde; --c-prod:#1f8a4c; --c-xml:#b0367c; --c-api:#d1452f;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111418; --surface:#1a1e24; --surface-2:#222831; --text:#e6e9ee; --muted:#9aa4b1; --border:#2e3540;
+    --accent:#6f9dff; --accent-soft:#1d2a44;
+    --c-src:#a28bff; --c-raw:#3cc3c5; --c-ext:#f0a040; --c-val:#6f9dff; --c-prod:#4cc681; --c-xml:#e46fb0; --c-api:#ff7a63;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111418; --surface:#1a1e24; --surface-2:#222831; --text:#e6e9ee; --muted:#9aa4b1; --border:#2e3540;
+  --accent:#6f9dff; --accent-soft:#1d2a44;
+  --c-src:#a28bff; --c-raw:#3cc3c5; --c-ext:#f0a040; --c-val:#6f9dff; --c-prod:#4cc681; --c-xml:#e46fb0; --c-api:#ff7a63;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+header h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+header p{margin:0;color:var(--muted);max-width:780px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+h2{font-size:20px;margin:40px 0 6px}
+.sub{color:var(--muted);margin:0 0 16px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
+code{background:var(--surface-2);padding:1px 5px;border-radius:4px;word-break:break-word}
+
+/* Overview flow */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.node{background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--c);border-radius:10px;padding:12px 12px 10px;box-shadow:var(--shadow);cursor:pointer;position:relative;text-align:left;font:inherit;color:inherit;width:100%}
+.node:hover,.node:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+.node .n{display:inline-block;font-size:11px;font-weight:700;color:var(--c);letter-spacing:.04em;text-transform:uppercase}
+.node .t{display:block;font-weight:650;font-size:15px;margin:2px 0 4px}
+.node .d{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.node .db{display:block;margin-top:8px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--c);word-break:break-word}
+.node::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px;z-index:1}
+.flow .node:nth-child(4n)::after,.flow .node:last-child::after{content:none}
+.rowarrow{grid-column:1/-1;text-align:right;color:var(--muted);font-size:13px;margin:-4px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;color:var(--muted);font-size:12.5px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
+
+/* side lanes */
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.lane{background:var(--surface);border:1px dashed var(--border);border-radius:10px;padding:12px 14px}
+.lane h3{margin:0 0 4px;font-size:14px}
+.lane p{margin:0;color:var(--muted);font-size:13px}
+
+/* Stage details */
+.stage{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--c);border-radius:10px;margin:14px 0;box-shadow:var(--shadow)}
+.stage summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:baseline}
+.stage summary::-webkit-details-marker{display:none}
+.stage summary .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;transform:translateY(4px)}
+.stage summary .h{flex:1;min-width:0}
+.stage summary .h b{display:block;font-size:16px}
+.stage summary .h span{color:var(--muted);font-size:13.5px}
+.stage summary .chev{color:var(--muted);transition:transform .15s}
+.stage[open] summary .chev{transform:rotate(90deg)}
+.body{padding:0 16px 16px 56px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.body ul{margin:0;padding-left:18px}
+.body li{margin:2px 0}
+.io{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface-2);border-radius:999px;padding:2px 10px;font-size:12.5px;font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.note{background:var(--accent-soft);border-radius:8px;padding:8px 12px;margin-top:12px;font-size:13.5px}
+
+/* journey */
+.journey{counter-reset:j;list-style:none;padding:0;margin:0}
+.journey li{position:relative;padding:0 0 14px 40px}
+.journey li::before{counter-increment:j;content:counter(j);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.journey li::after{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:1px;background:var(--border)}
+.journey li:last-child::after{display:none}
+
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--surface-2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+.tablewrap{overflow-x:auto}
+footer{margin-top:40px;color:var(--muted);font-size:12.5px}
+
+@media (max-width:900px){
+  .flow{grid-template-columns:1fr 1fr}
+  .flow .node:nth-child(4n)::after{content:"→"}
+  .flow .node:nth-child(2n)::after{content:none}
+  .lanes,.grid2{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .flow{grid-template-columns:1fr;gap:20px}
+  .node::after,.flow .node:nth-child(4n)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-19px;transform:translateX(-50%)}
+  .flow .node:last-child::after{content:none}
+  .rowarrow{display:none}
+  .body{padding-left:16px}
+  header h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Corporate Action Pipeline: from download to API</h1>
+  <p>How a corporate-action announcement (a coupon payment, call, redemption, name change and so on) travels from an exchange, regulator or newswire website to the AbsoluteData Corporate Actions API. Click any box to jump to its details.</p>
+  <div class="toolbar">
+    <button class="btn" id="expand">Expand all stages</button>
+    <button class="btn" id="collapse">Collapse all</button>
+    <button class="btn" id="theme">Toggle dark / light</button>
+  </div>
+</header>
+
+<h2>The big picture</h2>
+<p class="sub">Eight steps, left to right and top to bottom. The coloured line under each box is the database table or store that step writes to.</p>
+
+<div class="flow" id="flow">
+  <button class="node" style="--c:var(--c-src)" data-go="s1"><span class="n">Step 1</span><span class="t">Download / scrape</span><span class="d">~140 scripts on cron poll exchanges, regulators, newswires and sovereign sites</span><span class="db">output/*.xlsx master files</span></button>
+  <button class="node" style="--c:var(--c-raw)" data-go="s2"><span class="n">Step 2</span><span class="t">Store raw news + PDF</span><span class="d">De-duplicated insert; source document captured to Wasabi</span><span class="db">CA_RAW.CorporateActionNews</span></button>
+  <button class="node" style="--c:var(--c-ext)" data-go="s3"><span class="n">Step 3</span><span class="t">LLM extraction</span><span class="d">Announcement text turned into structured fields (ISIN, event type, dates, rates)</span><span class="db">CA_RAW.CorporateAction_Extraction_ISO</span></button>
+  <button class="node" style="--c:var(--c-val)" data-go="s4"><span class="n">Step 4 · Ingest stage 1</span><span class="t">Pre-validate & stage</span><span class="d">Resolve instrument, map CA type and dates, block obvious duplicates</span><span class="db">CA_RAW.dbo.CA_Event</span></button>
+  <div class="rowarrow">↩ continues</div>
+  <button class="node" style="--c:var(--c-val)" data-go="s5"><span class="n">Step 5 · Ingest stage 2</span><span class="t">Business validation</span><span class="d">Duplicate, redemption, REPL/NEWM, INTR and lifecycle rules: accept or reject</span><span class="db">CA_Event (status / rejection reason)</span></button>
+  <button class="node" style="--c:var(--c-prod)" data-go="s6"><span class="n">Step 6 · Ingest stage 3</span><span class="t">Production load</span><span class="d">Corporate Action ID (CAID) allocated, event written to 4 production tables</span><span class="db">CA.dbo.CorporateAction + ISO_CA_*</span></button>
+  <button class="node" style="--c:var(--c-xml)" data-go="s7"><span class="n">Step 7</span><span class="t">ISO 20022 XML</span><span class="d">seev.031 notification per event, checked against the XSD</span><span class="db">output/iso20022/*.xml</span></button>
+  <button class="node" style="--c:var(--c-api)" data-go="s8"><span class="n">Step 8</span><span class="t">Upload → API</span><span class="d">S3 → ingestion Lambda → DynamoDB → AbsoluteData API; event marked Processed on receipt</span><span class="db">CA.dbo.ISO20022_XML_Log</span></button>
+</div>
+
+<div class="legend">
+  <span style="--c:var(--c-src)">Collection</span>
+  <span style="--c:var(--c-raw)">Raw storage</span>
+  <span style="--c:var(--c-ext)">Extraction (outside this repo)</span>
+  <span style="--c:var(--c-val)">Validation (CA_RAW)</span>
+  <span style="--c:var(--c-prod)">Production (CA)</span>
+  <span style="--c:var(--c-xml)">Message build</span>
+  <span style="--c:var(--c-api)">Delivery</span>
+</div>
+
+<div class="lanes">
+  <div class="lane">
+    <h3>Side entrance: structured feeds skip steps 2–3</h3>
+    <p>Some sources already arrive structured, so their own ETL scripts write straight into <code>CA_Event</code> (or a dedicated raw table) and then join at step 5: Canada CA, KRX redemptions, UK sovereign retaps, INTR from coupon schedules, REDM final maturities, early redemption, FTS MT564 and DTCC files. <a href="#s4b">Details ↓</a></p>
+  </div>
+  <div class="lane">
+    <h3>Watching it all: monitoring and alerts</h3>
+    <p>A summary email every two hours, a Streamlit source-flow dashboard, a monitoring dashboard with a central daily digest, plus alerts for full redemptions with no date and for Candeal. <a href="#mon">Details ↓</a></p>
+  </div>
+</div>
+
+<h2>Step by step</h2>
+<p class="sub">Each stage lists what it does, the scripts that run it, and its inputs and outputs.</p>
+
+<details class="stage" id="s1" style="--c:var(--c-src)">
+  <summary><span class="num">1</span><span class="h"><b>Download / scrape announcements</b><span>Cron jobs on the server poll each source and pick up new announcements</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li>Every source has its own Python script. Most run <b>hourly</b>; slow ones run less often (ASX twice a day, for example).</li>
+          <li>The script reads the source's listing page or API, finds announcements it has not seen before, and opens each one.</li>
+          <li>It pulls out the title, issuer, ISIN where shown, announcement date and document URL.</li>
+          <li>Each script keeps a master Excel file of the links it has already seen, so the next run only fetches new items.</li>
+          <li>Non-English sources (Chinese, Turkish, Korean and others) are translated, and <code>Extraction/se/backfill_untranslated.py</code> fills in any rows that were missed.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Where the scripts live</h4>
+        <ul>
+          <li><code>Extraction/corp_action/&lt;SOURCE&gt;/</code>: about 80 exchanges, regulators and newswires (ASX, BSE, NSE, LSE, SGX, HKEX, SEDAR, ESMA, BusinessWire, GlobeNewswire, PR Newswire…)</li>
+          <li><code>Extraction/se/</code>: 34 more stock exchanges</li>
+          <li><code>Extraction/sovereign/</code>: 21 government debt offices</li>
+        </ul>
+        <h4>How they are scheduled</h4>
+        <ul>
+          <li><code>cronjobs/cronjob_config 1.txt</code> is the whole crontab for the production server (CA and ETF jobs).</li>
+          <li>Each job is wrapped in <code>flock</code> so a slow run is never started twice.</li>
+          <li>Logs go to <code>cron_log/cron_&lt;script&gt;.log</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s2" style="--c:var(--c-raw)">
+  <summary><span class="num">2</span><span class="h"><b>Store raw news and capture the source document</b><span>One clean row per announcement, plus a PDF snapshot as evidence</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li>All scrapers insert through one shared function, <code>common/db_client.py → insert_news_rows_with_dedup</code> (built on <code>common/news_dedup.py</code>).</li>
+          <li>A <b>dedup key hash</b> and a SQL app-lock stop the same announcement being stored twice, even when two runs overlap.</li>
+          <li><code>common/wasabi_upload.py</code> downloads the PDF or renders the HTML page and stores it in <b>Wasabi</b> object storage. The path (<code>SnapshotPath</code> / <code>WasabiPath</code>) and page count (<code>NoofPages</code>) go on the row.</li>
+          <li>Some sources have their own capture helper: SEDAR+ captures per page, and LSE renders its JavaScript pages with Playwright.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Output</h4>
+        <div class="io"><span class="pill">CA_RAW.dbo.CorporateActionNews</span><span class="pill">Wasabi: document snapshots</span></div>
+        <h4>Key columns</h4>
+        <ul><li>SourceID, Title, AnnouncementDate, URL, ISIN, DedupKeyHash, SnapshotPath, NoofPages</li></ul>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s3" style="--c:var(--c-ext)">
+  <summary><span class="num">3</span><span class="h"><b>LLM extraction: free text into structured fields</b><span>Runs as a separate service, not in this repository</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li>An LLM reads each news row and its document and fills in a structured record: ISIN/CUSIP, corporate action type and category, effective, record, payment and announcement dates, rates, amounts and currency.</li>
+          <li>Rows that are not corporate actions are labelled (for example <code>OTHER_NON_CA</code> or <code>OPERATIONAL_UPDATE</code>). They stay in the table but never move forward.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Input → Output</h4>
+        <div class="io"><span class="pill">CorporateActionNews</span> → <span class="pill">CA_RAW.dbo.CorporateAction_Extraction_ISO</span></div>
+        <div class="note">"Section 1 – Extraction Summary" in the two-hourly summary email counts what this step produced.</div>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s4" style="--c:var(--c-val)">
+  <summary><span class="num">4</span><span class="h"><b>Ingest stage 1: pre-validate and stage</b><span><code>corporate_action_pipeline/ingest/run_ingest.py</code>, stage 1</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens to each pending row</h4>
+        <ul>
+          <li><b>Pre-validation</b> (<code>pre_validate.py</code>): the ISIN/CUSIP must match a known instrument (giving an InstrumentID), and the currency and CA category must be valid. Failures are flagged in the raw row's <code>Comments</code>.</li>
+          <li><b>CA type mapping</b> (<code>catype_resolver.py</code>, <code>catype_aliases.json</code>): the extracted wording becomes an official type from <code>CA.lookup.CorporateActionType</code>.</li>
+          <li><b>Event mapping</b> (<code>transform/extraction/event_mapper.py</code>): works out the dates and sets status <b>PREC</b> (preliminary, e.g. no effective date yet) or <b>COMP</b> (complete). It also checks the final-maturity ±7 day window.</li>
+          <li><b>Early duplicate guard</b>: skips rows already staged and duplicates within the same batch.</li>
+          <li>Rows that pass are written to <code>CA_Event</code> and the raw row is marked <code>Processed</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Input → Output</h4>
+        <div class="io"><span class="pill">CorporateAction_Extraction_ISO</span> → <span class="pill">CA_RAW.dbo.CA_Event</span></div>
+        <h4>Run it</h4>
+        <ul>
+          <li><code>python -m corporate_action_pipeline.ingest.run_ingest</code>: a <b>dry run</b> by default, nothing is written.</li>
+          <li>Add <code>--commit</code> to write. <code>--stage 1|2|3</code> runs a single stage; <code>--ad-id N</code> runs one event end to end.</li>
+        </ul>
+        <div class="note">A Full Redemption staged without an effective date sends an alert email (<code>alerts/full_redemption_alert.py</code>).</div>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s4b" style="--c:var(--c-val)">
+  <summary><span class="num">↘</span><span class="h"><b>Side entrance: structured-source ETLs</b><span>Already structured, so these skip scraping and LLM extraction</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="tablewrap">
+    <table>
+      <tr><th>Source</th><th>Script</th><th>Schedule (IST)</th></tr>
+      <tr><td>INTR from coupon schedule (Canada)</td><td><code>fetch_ca_event_from_couponschedule.py</code></td><td>Daily 05:00</td></tr>
+      <tr><td>REDM final maturities (60-day lookahead)</td><td><code>Extraction/ETL/redm/Redm.py</code></td><td>Sunday 01:30</td></tr>
+      <tr><td>Canada CA + CAID write-back</td><td><code>Extraction/ETL/ca/canada_ca.py</code></td><td>Hourly</td></tr>
+      <tr><td>KRX bond redemption</td><td><code>KRSE/krx_bond_redemption.py</code>, <code>ETL/krx/krx_redemption_ca.py</code></td><td>Weekdays</td></tr>
+      <tr><td>UK sovereign (incl. retaps)</td><td><code>Extraction/ETL/uk/sov_uk.py</code></td><td>—</td></tr>
+      <tr><td>Early redemption</td><td><code>Extraction/processing/early_redemption.py</code></td><td>—</td></tr>
+      <tr><td>FTS MT564 (ISO 15022)</td><td><code>Extraction/fts/fts_ca_loader.py</code> → <code>CA_ISO_CorporateAction</code></td><td>Hourly</td></tr>
+      <tr><td>DTCC files</td><td><code>Extraction/dtcc</code>: SFTP → Wasabi → DTCC DB</td><td>Daily 08:30 / 09:00</td></tr>
+    </table>
+    </div>
+    <div class="note">These rows then go through the same stage 2 → 3 → XML → upload path as everything else.</div>
+  </div>
+</details>
+
+<details class="stage" id="s5" style="--c:var(--c-val)">
+  <summary><span class="num">5</span><span class="h"><b>Ingest stage 2: business validation</b><span><code>ingest/stage_validate.py</code> → <code>validation/gate.py</code></span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>Rules applied, in order</h4>
+        <ul>
+          <li><b>Lifecycle</b> (<code>lifecycle.py</code>): for example, a REPL (replacement) of an event that is already closed is rejected.</li>
+          <li><b>Duplicate</b>: same ISIN + effective date + CA type already in production. Voluntary events use ISIN + effective date + announcement date within ±3 months.</li>
+          <li><b>REPL vs NEWM</b>: if a matching event exists, the new row becomes a <b>REPL</b> (update) linked to it. Otherwise it is a <b>NEWM</b> (new message).</li>
+          <li><b>Already redeemed</b>: no new events on a bond that has been fully redeemed.</li>
+          <li><b>INTR checks</b>: interest payment dates within the expected window.</li>
+          <li><b>Staging rules</b>: required fields per event type, from <code>mappings/ca_validation_rules.json</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Outcome per event</h4>
+        <ul>
+          <li><b>Accepted</b>: moves on to stage 3.</li>
+          <li><b>Rejected</b>: a rejection reason is recorded on <code>CA_Event</code> (for example <code>CA_ALREADY_REDEEMED</code>).</li>
+          <li><b>Error</b> (e.g. a DB timeout): stays pending and is retried on the next run.</li>
+        </ul>
+        <div class="note">Plain-English rule list per event type: <code>CA_EVENT_WISE_LOGIC.md</code> and <code>VALIDATION_BY_EVENT.docx</code>.</div>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s6" style="--c:var(--c-prod)">
+  <summary><span class="num">6</span><span class="h"><b>Ingest stage 3: production load</b><span><code>ingest/production_load.py</code>, one transaction per event</span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li>A <b>Corporate Action ID (CAID)</b> is allocated from a per-year sequence (<code>transform/extraction/identifiers.py</code>).</li>
+          <li>The event is written to four production tables in one transaction, using the loaders in <code>corporate_action_pipeline/load/</code>.</li>
+          <li>The CAID is written back to <code>CA_Event</code> and the staging row is marked processed.</li>
+          <li>Older events (2025 and before) are kept in <code>*_Archive</code> tables.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Production tables (database <code>CA</code>)</h4>
+        <div class="io" style="flex-direction:column;align-items:flex-start">
+          <span class="pill">CorporateAction: the event header</span>
+          <span class="pill">ISO_CA_Option: options / elections</span>
+          <span class="pill">ISO_CA_Details: rates, prices, dates</span>
+          <span class="pill">ISO_Linkage: REPL/CANC → original event</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s7" style="--c:var(--c-xml)">
+  <summary><span class="num">7</span><span class="h"><b>Build the ISO 20022 seev.031 XML</b><span><code>xml/run_xml2.py</code> + <code>xml/xml_generator2.py</code></span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li>Reads production events (live and archive tables) and builds one <b>seev.031 Corporate Action Notification</b> per event. Each message has an <code>AppHdr</code> (business header) and a <code>Document</code>.</li>
+          <li>The field mapping lives in <code>mappings/xml_profile2.json</code>, with ISO codes such as event type, NEWM/REPL/CANC and PREC/COMP.</li>
+          <li><code>xml/xml_validator.py</code> checks the Document against the seev.031 XSD in <code>config/xsd</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Run it</h4>
+        <ul><li><code>python -m corporate_action_pipeline.xml.run_xml2 --caid &lt;CAID&gt;</code></li></ul>
+        <h4>Output</h4>
+        <div class="io"><span class="pill">output/iso20022/*.xml</span></div>
+        <div class="note">"Section 2 – API / XML Summary" in the summary email reports XSD valid/invalid counts per event type.</div>
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="stage" id="s8" style="--c:var(--c-api)">
+  <summary><span class="num">8</span><span class="h"><b>Upload, confirm receipt, serve via the API</b><span><code>xml/upload_and_mark.py</code> → <code>ca-etl-uploader/upload.py</code></span></span><span class="chev">›</span></summary>
+  <div class="body">
+    <div class="grid2">
+      <div>
+        <h4>What happens</h4>
+        <ul>
+          <li><b>Local check</b>: <code>upload.py</code> confirms the file is well-formed <code>&lt;BusinessMessageSamples&gt;</code> XML with at least one <code>&lt;BusinessMessage&gt;</code>.</li>
+          <li><b>Upload to S3</b>: the ingestion bucket, key <code>incoming/YYYY/MM/DD/&lt;file&gt;.xml</code>. Only the <code>incoming/</code> prefix triggers ingestion.</li>
+          <li><b>Ingestion Lambda</b>: parses and indexes the file within about 15 seconds into the API's event store (DynamoDB).</li>
+          <li><b>Receipt check</b> (<code>--verify</code>): polls the event store until each message's <code>BizMsgIdr</code> appears.</li>
+          <li><b>Mark</b>: only events with confirmed receipt are marked <b>Processed</b> in <code>CA.dbo.CorporateAction</code>. Every attempt is logged in <code>CA.dbo.ISO20022_XML_Log</code> as Delivered or Not Delivered.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>The API</h4>
+        <ul>
+          <li>Clients query the <b>AbsoluteData Corporate Actions API</b> by ISIN, event type, date range and other filters.</li>
+          <li>The response is the same seev.031 XML that was uploaded.</li>
+        </ul>
+        <h4>Delivery states</h4>
+        <ul>
+          <li><b>Delivered</b>: S3 accepted the file and receipt is confirmed. DeliveryDate is set and the event is marked.</li>
+          <li><b>Not Delivered</b>: receipt not confirmed, not delivered, or outcome unknown. The event is not marked, and details are written to <code>logs/iso20022_delivery/</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</details>
+
+<h2 id="mon">Monitoring and alerts</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>What</th><th>Where</th><th>When</th></tr>
+  <tr><td>CA summary email: extraction counts plus API/XML counts with XSD valid/invalid</td><td><code>Extraction/processing/daily_ca_summary_report.py</code></td><td>Every 2 hours, 02:00–22:00 IST</td></tr>
+  <tr><td>Source-flow dashboard (read-only)</td><td><code>streamlit run dashboard/app.py</code></td><td>On demand</td></tr>
+  <tr><td>Process monitoring dashboard + central daily digest</td><td><code>monitoring_dashboard/</code> on the production server; digest sent centrally</td><td>Always on / daily</td></tr>
+  <tr><td>Full Redemption without an effective date (PREC)</td><td><code>corporate_action_pipeline/alerts/full_redemption_alert.py</code></td><td>During stage 1</td></tr>
+  <tr><td>Candeal sync and internal/client alerts</td><td><code>Extraction/fts/candeal_sync.py</code>, <code>Extraction/mail_context/candeal_alert.py</code></td><td>Weekdays 17:00 / 18:12 / 18:45</td></tr>
+</table>
+</div>
+
+<h2>Example: one announcement's journey</h2>
+<p class="sub">A company announces an early (call) redemption of one of its bonds on an exchange website.</p>
+<ol class="journey">
+  <li><b>10:00</b>: the hourly cron job for that exchange runs and finds a new link that is not in its master file.</li>
+  <li>The scraper inserts a row into <code>CorporateActionNews</code>, and the announcement PDF is saved to Wasabi.</li>
+  <li>The LLM extraction reads it and writes ISIN <i>XS…</i>, type "Early Redemption", effective date and redemption price into <code>CorporateAction_Extraction_ISO</code>.</li>
+  <li>Stage 1 finds the instrument, maps the type to the official CA type, sets status COMP because the date is known, and stages it into <code>CA_Event</code>.</li>
+  <li>Stage 2 finds no existing event with the same ISIN, date and type, and the bond is not already redeemed. It is accepted as a <b>NEWM</b>.</li>
+  <li>Stage 3 allocates a CAID and writes the event to <code>CorporateAction</code>, <code>ISO_CA_Option</code> and <code>ISO_CA_Details</code>.</li>
+  <li>A seev.031 XML is generated and passes the XSD check.</li>
+  <li>The XML is uploaded to S3, the Lambda indexes it, receipt is confirmed, and the event is marked Processed. Clients can now see it through the API.</li>
+  <li>If the issuer later changes the date, the new announcement goes through the same path. Stage 2 matches it to the existing event and sends it as a <b>REPL</b>, linked to the original in <code>ISO_Linkage</code>.</li>
+</ol>
+
+<h2>Glossary</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>Term</th><th>Meaning</th></tr>
+  <tr><td>CA</td><td>Corporate Action: an event that affects a security (coupon, call, redemption, conversion, name change…)</td></tr>
+  <tr><td>CAID</td><td>Corporate Action ID: our unique ID for a production event, allocated in stage 3</td></tr>
+  <tr><td>AD_ID</td><td>The ID of the raw extraction row that a staged event came from</td></tr>
+  <tr><td>NEWM / REPL / CANC</td><td>ISO message function: new event / replacement (update) of an existing event / cancellation</td></tr>
+  <tr><td>PREC / COMP</td><td>Event status: preliminary (details still missing, e.g. no effective date) / complete</td></tr>
+  <tr><td>INTR · REDM · MCAL</td><td>ISO event codes: interest payment · final maturity redemption · full call / early redemption</td></tr>
+  <tr><td>seev.031</td><td>ISO 20022 "Corporate Action Notification" message, the format served by the API</td></tr>
+  <tr><td>MT564</td><td>Older ISO 15022 SWIFT corporate-action notification (the FTS feed)</td></tr>
+  <tr><td>CA_RAW vs CA</td><td>CA_RAW: raw and staging database (news, extraction, CA_Event). CA: production database (what we publish).</td></tr>
+  <tr><td>Wasabi</td><td>S3-compatible object storage that holds the captured source documents</td></tr>
+</table>
+</div>
+
+<footer>Source: the <code>fi-corporateactions</code> repository (cron config, <code>corporate_action_pipeline/</code>, <code>Extraction/</code>, <code>common/</code>) and the internal audit <code>CA_PIPELINE_LOGIC_AUDIT.md</code>. Last updated December 2026.</footer>
+</div>
+
+<script>
+(function(){
+  var stages=[].slice.call(document.querySelectorAll('details.stage'));
+  document.querySelectorAll('.node').forEach(function(n){
+    n.addEventListener('click',function(){
+      var el=document.getElementById(n.dataset.go);
+      if(!el)return; el.open=true; el.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  document.querySelectorAll('.lane a').forEach(function(a){
+    a.addEventListener('click',function(){var el=document.querySelector(a.getAttribute('href')); if(el&&el.tagName==='DETAILS') el.open=true;});
+  });
+  document.getElementById('expand').onclick=function(){stages.forEach(function(s){s.open=true})};
+  document.getElementById('collapse').onclick=function(){stages.forEach(function(s){s.open=false})};
+  document.getElementById('theme').onclick=function(){
+    var r=document.documentElement, cur=r.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    r.setAttribute('data-theme',dark?'light':'dark');
+  };
+})();
+</script>
+</body>
+</html>
